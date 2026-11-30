@@ -2,20 +2,20 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # =============================================================================
-# 1. PARAMÈTRES CALIBRÉS SUR VOS ESSAIS (N=250, V=10 V, m=25 g, 80 cm en 8 s)
+# 1. PARAMÈTRES DU PROTOTYPE (N=250, V=10 V, m=25 g, repère ~1150 rpm)
 # =============================================================================
 params = {
     # Géométrie et bobinage
     "p": 1,               # Paires de pôles
     "d": 1,               # Paires de dérivations
     "N": 250,             # Nombre de spires
-    "B": 0.05,            # Champ magnétique utile [T]
+    "B": 0.01,            # Champ magnétique utile [T]
     "L_bob": 0.055,       # Dimension active 1 [m]
     "l_bob": 0.055,       # Dimension active 2 [m]
 
     # Paramètres électriques
-    "R": 6.4,             # Résistance totale induit + contacts [Ohm]
-    "delta_Vb": 0.5,      # Chute de tension aux balais [V]
+    "R": 4.8,             # Résistance totale induit + contacts [Ohm]
+    "delta_Vb": 0.4,      # Chute de tension aux balais [V]
     "V": 10.0,            # Tension d'alimentation [V]
 
     # Paramètres mécaniques
@@ -23,14 +23,18 @@ params = {
     "g": 9.81,            # Gravité [m/s^2]
     "r": 0.0029,          # Rayon du tambour [m] (~2.9 mm)
     "rapport": 3.0,       # Rapport de réduction par courroie
-    "J": 2.812901e-05,          # Moment d'inertie parties tournantes [kg.m^2]
-    "C_sec": 0.001,       # Couple de frottements secs [N.m]
+    "J": 2.918230e-06,    # Moment d'inertie parties tournantes [kg.m^2]
+    "C_sec_tot": 0,       # Couple de frottements secs [N.m]
+    "C_sec1": 1.50e-06, 
+    "C_sec2": 0, 
 
     # Séquence d'essai
     "t_coupure": 8.0,        # Coupure de l'alimentation à 8 s [s]
     "dt_arret_cible": 1.81,  # Temps d'arrêt moyen mesuré après coupure [s]
+    "rpm_cible": 1150.0,     # Vitesse moteur relevée [tr/min] (utilisée si ajuster_k_phi=True)
 }
 
+params["C_sec_tot"] = params["C_sec1"] + params["C_sec2"]
 
 def estimer_k_phi_depuis_vitesse(
     V: float,
@@ -63,7 +67,7 @@ def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = False) -> dict:
 
     J_eq = p["J"] + (m * r**2) / (k_red**2)
     C_ch = (m * g * r) / k_red
-    C_res = C_ch + p["C_sec"]
+    C_res = C_ch + p["C_sec_tot"]
 
     N_s = 2 * p["N"]
     K = (p["p"] * N_s) / (p["d"] * np.pi)
@@ -71,8 +75,7 @@ def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = False) -> dict:
     K_Phi = K * Phi
 
     if ajuster_k_phi:
-        # Cible : ~1200 tr/min (125.7 rad/s) côté moteur sans réduction
-        omega_cible = 1200.0 * 2.0 * np.pi / 60.0
+        omega_cible = p["rpm_cible"] * 2.0 * np.pi / 60.0
         k_est = estimer_k_phi_depuis_vitesse(p["V"], p["delta_Vb"], R, C_res, omega_cible)
         if k_est is not None:
             K_Phi = k_est
@@ -153,9 +156,9 @@ print(f"Temps d'arrêt prédit : {res['t_arret']:.2f} s (mesuré : {params['dt_a
 fig, axes = plt.subplots(2, 2, figsize=(10.5, 6.8), sharex=True)
 fig.suptitle("Simulation MCC : montée (0-8 s) puis coupure circuit ouvert", fontsize=11.5)
 
-axes[0, 0].plot(t, res["Omega"], color="tab:blue")
+axes[0, 0].plot(t, res["Omega"] * 60.0 / (2.0 * np.pi), color="tab:blue")
 axes[0, 0].axvline(params["t_coupure"], color="k", linestyle="--", linewidth=1, label="Coupure")
-axes[0, 0].set_ylabel("Ω(t) [rad/s]")
+axes[0, 0].set_ylabel("Ω(t) [tr/min]")
 axes[0, 0].legend()
 
 axes[0, 1].plot(t, res["v"], color="tab:green")

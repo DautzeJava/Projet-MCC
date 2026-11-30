@@ -9,11 +9,11 @@ UNITE_EN_MM = True                       # True si exporté en mm, False si en m
 
 # Option A (recommandé) : masse pesée de la pièce imprimée [g] (None = utilise DENSITE_PLA)
 MASSE_PIECE_G = None
-DENSITE_PLA = 1240.0        # [kg/m^3] (1240 = PLA plein 100 % ; ~450-600 = 20 % infill)
+DENSITE_PLA = 700        # [kg/m^3] (1240 = PLA plein 100 % ; ~450-600 = 20 % infill)
 
 # Tige centrale en fer / acier
 DIAMETRE_TIGE_MM = 6.0      # [mm]
-LONGUEUR_TIGE_MM = 120.0    # [mm] -> à ajuster à la longueur réelle de ta tige
+LONGUEUR_TIGE_MM = 240.0    # [mm] -> à ajuster à la longueur réelle de ta tige
 DENSITE_FER = 7850.0        # [kg/m^3]
 
 
