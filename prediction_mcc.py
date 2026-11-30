@@ -6,28 +6,28 @@ import matplotlib.pyplot as plt
 # =============================================================================
 params = {
     # Géométrie et bobinage
-    "p": 1,               # Paires de pôles[cite: 13]
-    "d": 1,               # Paires de dérivations[cite: 13]
-    "N": 250,             # Nombre de spires[cite: 12]
-    "B": 0.05,            # Champ magnétique utile [T][cite: 12]
-    "L_bob": 0.08,        # Dimension active 1 [m] (~8 cm)[cite: 10]
-    "l_bob": 0.08,        # Dimension active 2 [m] (~8 cm)[cite: 10]
+    "p": 1,               # Paires de pôles
+    "d": 1,               # Paires de dérivations
+    "N": 250,             # Nombre de spires
+    "B": 0.05,            # Champ magnétique utile [T]
+    "L_bob": 0.055,       # Dimension active 1 [m]
+    "l_bob": 0.055,       # Dimension active 2 [m]
 
     # Paramètres électriques
-    "R": 4.0,             # Résistance totale induit + contacts [Ohm][cite: 23]
-    "delta_Vb": 0.5,      # Chute de tension aux balais [V][cite: 23]
+    "R": 6.4,             # Résistance totale induit + contacts [Ohm]
+    "delta_Vb": 0.5,      # Chute de tension aux balais [V]
     "V": 10.0,            # Tension d'alimentation [V]
 
     # Paramètres mécaniques
-    "m": 0.025,           # Masse suspendue : 25 g = 0.025 kg[cite: 18]
-    "g": 9.81,            # Gravité [m/s^2][cite: 18]
-    "r": 0.0029,          # Rayon du tambour [m] (~2.9 mm)[cite: 18, 21]
-    "rapport": 3.0,       # Rapport de réduction (à adapter si autre réducteur)[cite: 18, 21]
-    "J": 2.0e-5,          # Moment d'inertie parties tournantes [kg.m^2][cite: 19, 22]
-    "C_sec": 0.001,       # Couple de frottements secs [N.m][cite: 20, 22]
+    "m": 0.025,           # Masse suspendue : 25 g = 0.025 kg
+    "g": 9.81,            # Gravité [m/s^2]
+    "r": 0.0029,          # Rayon du tambour [m] (~2.9 mm)
+    "rapport": 3.0,       # Rapport de réduction par courroie
+    "J": 2.812901e-05,          # Moment d'inertie parties tournantes [kg.m^2]
+    "C_sec": 0.001,       # Couple de frottements secs [N.m]
 
     # Séquence d'essai
-    "t_coupure": 8.0,     # Coupure de l'alimentation à 8 s [s]
+    "t_coupure": 8.0,        # Coupure de l'alimentation à 8 s [s]
     "dt_arret_cible": 1.81,  # Temps d'arrêt moyen mesuré après coupure [s]
 }
 
@@ -53,7 +53,7 @@ def estimer_k_phi_depuis_vitesse(
     return float(x) if x > 0 else None
 
 
-def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = True) -> dict:
+def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = False) -> dict:
     r = p["r"]
     k_red = p["rapport"]
     m = p["m"]
@@ -76,6 +76,22 @@ def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = True) -> dict:
         k_est = estimer_k_phi_depuis_vitesse(p["V"], p["delta_Vb"], R, C_res, omega_cible)
         if k_est is not None:
             K_Phi = k_est
+
+    if K_Phi <= 0 or R <= 0 or J_eq <= 0:
+        zeros = np.zeros_like(t)
+        return {
+            "Omega": zeros,
+            "v": zeros,
+            "h": zeros,
+            "i": zeros,
+            "K_Phi": K_Phi,
+            "tau": 0.0,
+            "omega_0": 0.0,
+            "h_at_8s": 0.0,
+            "h_final": 0.0,
+            "t_arret": 0.0,
+            "C_res": C_res,
+        }
 
     tau = (R * J_eq) / (K_Phi**2)
     alpha = (V_eff / K_Phi) - (R * C_res) / (K_Phi**2)
@@ -126,9 +142,9 @@ def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = True) -> dict:
 
 
 t = np.linspace(0, 11.0, 1100)
-res = simuler_essai(params, t, ajuster_k_phi=True)
+res = simuler_essai(params, t, ajuster_k_phi=False)
 
-print(f"K*Phi effectif : {res['K_Phi']:.5f} N.m/A | Constante de temps tau : {res['tau']:.3f} s")
+print(f"K*Phi effectif : {res['K_Phi']:.5f} N.m/A | Constante de temps tau : {res['tau']:.4f} s")
 print(f"Vitesse moteur à t=8s : {res['omega_0']:.1f} rad/s ({res['omega_0']*60/(2*np.pi):.0f} tr/min)")
 print(f"Vitesse linéaire à t=8s : {res['v'][np.argmin(np.abs(t - params['t_coupure']))]:.3f} m/s")
 print(f"Hauteur à t=8s : {res['h_at_8s']*100:.1f} cm | Hauteur finale : {res['h_final']*100:.1f} cm")
