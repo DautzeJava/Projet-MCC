@@ -23,10 +23,11 @@ params = {
     "g": 9.81,            # Gravité [m/s^2]
     "r": 0.0029,          # Rayon du tambour [m] (~2.9 mm)
     "rapport": 3.0,       # Rapport de réduction par courroie
-    "J": 2.918230e-06,    # Moment d'inertie parties tournantes [kg.m^2]
-    "C_sec_tot": 0,       # Couple de frottements secs [N.m]
+    "J": 2.918230e-06,    # Moment d'inertie parties tournantes moteur [kg.m^2]
+    "J_tambour": 0.0,     # Moment d'inertie propre du tambour [kg.m^2] (0 par défaut)
+    "C_sec_tot": 0.0,     # Couple de frottements secs total [N.m]
     "C_sec1": 1.50e-06,
-    "C_sec2": 0,
+    "C_sec2": 0.0,
     "stp": 0.0,           # Paramètre stp (valeur nulle pour l'instant)
 
     # Séquence d'essai
@@ -67,7 +68,8 @@ def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = False) -> dict:
     R = p["R"]
     V_eff = max(0.0, p["V"] - p["delta_Vb"])
 
-    J_eq = p["J"] + (m * r**2) / (k_red**2)
+    J_tambour = p.get("J_tambour", 0.0)
+    J_eq = p["J"] + (J_tambour + m * r**2) / (k_red**2)
     C_ch = (m * g * r) / k_red
     C_res = C_ch + p["C_sec_tot"]
 
@@ -96,6 +98,7 @@ def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = False) -> dict:
             "h_final": 0.0,
             "t_arret": 0.0,
             "C_res": C_res,
+            "J_eq": J_eq,
         }
 
     tau = (R * J_eq) / (K_Phi**2)
@@ -143,13 +146,14 @@ def simuler_essai(p: dict, t: np.ndarray, ajuster_k_phi: bool = False) -> dict:
         "h_final": float(h[-1]),
         "t_arret": t_arret,
         "C_res": C_res,
+        "J_eq": J_eq,
     }
 
 
 t = np.linspace(0, 11.0, 1100)
 res = simuler_essai(params, t, ajuster_k_phi=False)
 
-print(f"K*Phi effectif : {res['K_Phi']:.5f} N.m/A | Constante de temps tau : {res['tau']:.4f} s")
+print(f"J_eq : {res['J_eq']:.6e} kg.m^2 | K*Phi effectif : {res['K_Phi']:.5f} N.m/A | tau : {res['tau']:.4f} s")
 print(f"Vitesse moteur à t=8s : {res['omega_0']:.1f} rad/s ({res['omega_0']*60/(2*np.pi):.0f} tr/min)")
 print(f"Vitesse linéaire à t=8s : {res['v'][np.argmin(np.abs(t - params['t_coupure']))]:.3f} m/s")
 print(f"Hauteur à t=8s : {res['h_at_8s']*100:.1f} cm | Hauteur finale : {res['h_final']*100:.1f} cm")
