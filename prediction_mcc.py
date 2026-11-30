@@ -25,8 +25,9 @@ params = {
     "rapport": 3.0,       # Rapport de réduction par courroie
     "J": 2.918230e-06,    # Moment d'inertie parties tournantes [kg.m^2]
     "C_sec_tot": 0,       # Couple de frottements secs [N.m]
-    "C_sec1": 1.50e-06, 
-    "C_sec2": 0, 
+    "C_sec1": 1.50e-06,
+    "C_sec2": 0,
+    "stp": 0.0,           # Paramètre stp (valeur nulle pour l'instant)
 
     # Séquence d'essai
     "t_coupure": 8.0,        # Coupure de l'alimentation à 8 s [s]
@@ -35,6 +36,7 @@ params = {
 }
 
 params["C_sec_tot"] = params["C_sec1"] + params["C_sec2"]
+
 
 def estimer_k_phi_depuis_vitesse(
     V: float,
